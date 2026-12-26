@@ -1,0 +1,78 @@
+[workspace]
+members = ["crates/engine"]
+resolver = "2"
+default-members = [".", "crates/engine"]
+
+[package]
+name = "nowdaw"
+version = "0.1.0"
+edition = "2024"
+default-run = "nowdaw"
+description = "A portable multitrack audio and MIDI workstation"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+nowdaw-engine = { path = "crates/engine" }
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+egui-phosphor = { version = "0.11", features = ["fill"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rtrb = "0.3"
+web-time = "1"
+anyhow = "1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = "0.17.3"
+base64 = "0.22.1"
+vst3-host = { version = "=0.12.0", default-features = false }
+midir = "0.11"
+png = { version = "0.18", optional = true }
+rfd = "0.15.4"
+directories = "6"
+clack-host = "0.2"
+clack-extensions = { version = "0.2", features = ["clack-host", "audio-ports", "params", "latency", "note-ports", "state", "thread-check", "gui"] }
+tempfile = "3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.114"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Document", "Window", "HtmlCanvasElement", "Element", "Storage"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = "symbols"
+codegen-units = 8
+
+[profile.web]
+inherits = "release"
+opt-level = "s"
+panic = "abort"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+clack-host = { version = "0.2", features = ["clack-plugin"] }
+clack-plugin = "0.2"
+clack-extensions = { version = "0.2", features = ["clack-plugin"] }
+
+[[example]]
+name = "gain"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "voice"
+crate-type = ["cdylib"]
+
+[features]
+screenshot = ["eframe/__screenshot", "dep:png"]

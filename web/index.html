@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#16181d">
+  <title>NowDAW</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box }
+    html,body,canvas { margin:0; width:100%; height:100%; display:block; overflow:hidden; background:#16181d; color:#d5d9de; font:14px system-ui }
+    #loading { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:16px }
+    #loading img { margin:auto }
+  </style>
+</head>
+<body>
+  <canvas id="studio" aria-label="NowDAW audio and MIDI workstation"></canvas>
+  <div id="loading"><img width="54" src="icon.svg" alt=""><span>Opening NowDAW…</span></div>
+  <script type="module">
+    import init, { start } from "./pkg/nowdaw.js"
+    const loading = document.querySelector("#loading")
+    try {
+      await init()
+      await start()
+      loading.remove()
+    } catch (e) {
+      console.error(e)
+      loading.textContent = "Could not start the studio. Check WebGL and reload."
+    }
+  </script>
+</body>
+</html>

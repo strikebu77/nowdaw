@@ -1,0 +1,9 @@
+/target
+/web/pkg
+.DS_Store
+*.now
+*.wav
+*.mid
+*.log
+/node_modules
+/dist

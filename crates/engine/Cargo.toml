@@ -1,0 +1,14 @@
+[package]
+name = "nowdaw-engine"
+version = "0.1.0"
+edition = "2024"
+description = "Platform-independent sequencer, DSP, session files and commands for NowDAW"
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+anyhow = "1"
+ebur128 = "0.1.11"
+midly = { version = "0.5.3", default-features = false, features = ["std"] }
+symphonia = { version = "0.5.5", default-features = false, features = ["wav", "pcm", "ogg", "vorbis", "flac", "mp3", "aac", "isomp4", "aiff", "alac"] }
+schemars = { version = "1", features = ["derive"] }
