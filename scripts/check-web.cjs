@@ -39,8 +39,9 @@ async function run() {
     '--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream',
     '--use-fake-ui-for-media-stream'
   ]})
+  let page
   try {
-    const page = await browser.newPage({viewport:{width:1440,height:920},deviceScaleFactor:1})
+    page = await browser.newPage({viewport:{width:1440,height:920},deviceScaleFactor:1})
     const errors = []
     page.on('pageerror', e => { console.error(e); errors.push(String(e)) })
     page.on('console', m => { if (m.type() === 'error') {errors.push(m.text()); console.error(m.text())} })
@@ -109,15 +110,21 @@ async function run() {
       await page.waitForTimeout(340)
       await page.screenshot({path:path.join(dest, name+'.png')})
     }
+    // Let the canvas process each pointer state even on software-rendered CI runners.
+    const settle = ms => Promise.all([
+      page.waitForTimeout(ms),
+      page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    ])
     const click=async (x,y) => {
       await page.mouse.move(x,y)
-      await page.waitForTimeout(90)
-      await page.mouse.click(x,y,{delay:90})
-      await page.waitForTimeout(220)
+      await settle(90)
+      await page.mouse.down()
+      await settle(90)
+      await page.mouse.up()
+      await settle(220)
     }
     const download=async (x,y) => {
       const [d] = await Promise.all([page.waitForEvent('download',{timeout:30000}),click(x,y)])
-        .catch(async e=>{await shot('failed-download'); throw e})
       console.log('Downloaded',d.suggestedFilename())
       return fs.readFile(await d.path())
     }
@@ -193,12 +200,13 @@ async function run() {
       await click(1300,32)
       await click(855,344)
       await shot('midi-setup')
-      await click(748,411)
+      await click(685,418) // Web MIDI
+      await shot('midi-selected')
       await click(862,690)
+      await page.waitForFunction(()=>typeof window.testMidi?.onmidimessage==='function',null,{timeout:5000})
       await click(269,606)
       await click(1190,651)
       await shot('midi-input')
-      assert.equal(await page.evaluate(()=>!!window.testMidi?.onmidimessage),true)
       await click(1157,749) // keys on 1
       await click(126,314)
       await click(92,230)
@@ -839,6 +847,12 @@ async function run() {
     assert.ok(!(await statsNow()).bad)
     assert.deepEqual(errors,[])
     console.log('Web smoke check passed')
+  } catch (error) {
+    if (page && !page.isClosed()) {
+      await page.screenshot({path:path.join(dest,'failure.png'),timeout:5000})
+        .catch(e=>console.warn('Could not capture browser failure',e.message))
+    }
+    throw error
   } finally { await browser.close() }
 }
 run().catch(e => { console.error(e); process.exitCode = 1 }).finally(() => server.close())

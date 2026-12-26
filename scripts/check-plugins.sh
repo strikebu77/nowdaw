@@ -3,13 +3,13 @@
 set -eu
 cd "$(dirname "$0")/.."
 cargo build --locked --examples -p nowdaw
+case "$(uname -s)" in
+    Darwin) prefix=lib; ext=dylib; python=python3 ;;
+    MINGW*|MSYS*|CYGWIN*) prefix=''; ext=dll; python=python ;;
+    *) prefix=lib; ext=so; python=python3 ;;
+esac
 for plugin in gain voice; do
-    case "$(uname -s)" in
-        Darwin) file=lib$plugin.dylib ;;
-        MINGW*|MSYS*|CYGWIN*) file=$plugin.dll ;;
-        *) file=lib$plugin.so ;;
-    esac
-    cp "target/debug/examples/$file" "target/$plugin.clap"
+    cp "target/debug/examples/$prefix$plugin.$ext" "target/$plugin.clap"
 done
-python3 scripts/build-vst3-fixture.py
+"$python" scripts/build-vst3-fixture.py
 cargo test --locked -p nowdaw --lib plugins:: -- --include-ignored

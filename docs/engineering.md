@@ -80,6 +80,8 @@ The [review state](../src/agent/review.rs) holds a validated snapshot separately
 
 ## Verification
 
+[GitHub Actions](../.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatches. Linux, macOS and Windows run `scripts/check.sh` with Rust 1.96.0. Linux also builds the WebAssembly package and runs the browser suite against `dist/web`. If a browser check fails, the workflow saves available screenshots for seven days.
+
 ```sh
 scripts/check.sh
 cargo run --locked --release --example profile
@@ -88,15 +90,17 @@ cargo run --locked --release --example profile -- --callbacks
 
 The check script runs formatting, strict Clippy, workspace tests, the dynamic CLAP and VST3 fixtures (requires Python 3), and WebAssembly Clippy when the target is installed. The ignored loader tests are executed by `scripts/check-plugins.sh` after building the fixtures. The allocator probe in [tests/callback.rs](../tests/callback.rs) counts allocations and deallocations on the callback thread with the built-in graph. Drivers and third-party processors are outside that probe.
 
-For the browser integration check, install the WebAssembly tools in the [README](../README.md) and provide Node.js, playwright-core and its matching Chromium build. One local setup is shown below.
+For the browser integration check, install the WebAssembly tools in the [README](../README.md) and Node.js 24. Install the locked Playwright dependency and its matching Chromium build from the repository root.
 
 ```sh
-npm install --prefix target/browser-tests playwright-core
-target/browser-tests/node_modules/.bin/playwright-core install chromium
-PLAYWRIGHT_CORE="$PWD/target/browser-tests/node_modules/playwright-core" scripts/check.sh --web
+npm ci --prefix scripts --ignore-scripts
+scripts/node_modules/.bin/playwright-core install --only-shell chromium
+scripts/check.sh --web
 ```
 
-The browser script serves the local build on a temporary loopback port and closes Chromium and the server when finished. It checks audio packets during a forced UI stall, tempo and meter changes, section edits, sampling, command search, preview playback, scale snapping, automation, stretching, comping and undo. Recording checks use the computer keyboard, Web MIDI messages with separate controllers and pedal releases on two channels, and a synthetic microphone via MediaStream. Other scenarios verify microphone release, recovery, WAV and MIDI downloads, loudness matching, monitor routing and drum editing. Screenshots are written to `target/screens`. Set `WEB_ROOT=dist/web` to check a packaged build. Run `node scripts/check-worklet.cjs` separately to test the packet pool, stereo ordering and underruns without launching a browser.
+The browser script serves the local build on a temporary loopback port and closes Chromium and the server when finished. It checks audio packets during a forced UI stall, tempo and meter changes, section edits, sampling, command search, preview playback, scale snapping, automation, stretching, comping and undo. Recording checks use the computer keyboard, Web MIDI messages with separate controllers and pedal releases on two channels, and a synthetic microphone via MediaStream. Other scenarios verify microphone release, recovery, WAV and MIDI downloads, loudness matching, monitor routing and drum editing. Screenshots are written to `target/screens`.
+
+To repeat just the browser checks against the packaged site, run `scripts/package-web.sh` after the workspace tests, then run `WEB_ROOT=dist/web scripts/check-web.sh`. Run `node scripts/check-worklet.cjs` separately to test the packet pool, stereo ordering and underruns without launching a browser.
 
 The `--portable` scenario uses the desktop binary under `target/debug` or the path in `NOWDAW_BIN`. It creates a project with time signature and tempo changes, MIDI routing, recorded audio and pan automation. The browser must reopen it and return identical bytes. After a browser edit, the desktop must read the change. The local Apple silicon and Chromium release builds each rendered 2,425,879 stereo frames at 48 kHz and 24 bits. The largest absolute sample difference was 0.000000716 on a full scale of 1, with an RMS difference of 0.0000000204. This compares the built-in instruments and effects.
 

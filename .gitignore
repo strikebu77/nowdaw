@@ -6,4 +6,5 @@
 *.mid
 *.log
 /node_modules
+/scripts/node_modules
 /dist
